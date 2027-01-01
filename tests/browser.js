@@ -323,7 +323,7 @@ try {
   await pause();
   const video = page.video();
   await page.close();
-  if (video) await video.saveAs("docs/demo.webm");
+  if (video) await video.saveAs(".cache/browser-demo.webm");
   console.log("Browser workflow passed");
 } finally {
   await browser?.close();

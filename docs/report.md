@@ -38,8 +38,8 @@ The overview uses $match and $facet plus grouping and lookups. Pending counts Re
 
 ## Evidence and limitations
 
-[Database creation and CRUD](screenshots/database-and-crud.png) · [Queries](screenshots/five-database-queries.png) · [Index usage](screenshots/index-usage.png) · [Report form](screenshots/report.png) · [Dashboard](screenshots/dashboard.png) · [Analytics](screenshots/analytics.png) · [Resolution](screenshots/resolved.png) · [Mobile](screenshots/mobile.png) · [Demo video](demo.webm)
+[Database creation and CRUD](screenshots/database-and-crud.png) · [Queries](screenshots/five-database-queries.png) · [Index usage](screenshots/index-usage.png) · [Report form](screenshots/report.png) · [Dashboard](screenshots/dashboard.png) · [Analytics](screenshots/analytics.png) · [Resolution](screenshots/resolved.png) · [Mobile](screenshots/mobile.png) · [Demo video](video.mp4)
 
-The database screenshots render the script's actual results. Browser screenshots and the silent video use synthetic data. Automated tests exercise the API, MongoDB and a browser workflow. The tests do not establish performance under campus load. Live email, hosted image storage, production HTTPS and printed-label scans require deployment validation.
+The database screenshots render the script's actual results. Browser screenshots and the narrated video use synthetic data. Automated tests exercise the API, MongoDB and a browser workflow. The tests do not establish performance under campus load. Live email, hosted image storage, production HTTPS and printed-label scans require deployment validation.
 
 Submission requires an accessible GitHub repository URL alongside this report.

@@ -2,7 +2,9 @@
 
 Students report computer faults from a lab desk or phone. Administrators assign or reassign tickets and monitor progress. Only the assigned technician can update repair status, add remarks, resolve or close a ticket. Technicians can only view and work on tickets currently assigned to them. Reopening removes the assignment until an administrator assigns the ticket again. Administrators manage the inventory and use ticket data to identify recurring faults.
 
-[Coursework report](docs/report.md) · [Silent browser demonstration](docs/demo.webm) · [Screenshots](docs/screenshots) · [Database results](docs/query-results.json)
+[Final project report (PDF)](TYCS17_NoSQL_Project_Report.pdf) · [Narrated demo (MP4, 4:36)](docs/video.mp4) · [Database design notes](docs/report.md) · [Screenshots](docs/screenshots) · [Database results](docs/query-results.json)
+
+The narrated walkthrough follows a keyboard fault across the student, administrator and technician dashboards. It then demonstrates CRUD operations, five MongoDB queries with their results, and an indexed ticket lookup. It uses isolated sample data and includes optional English captions. If GitHub does not preview the video, use **Download raw file** on the video page.
 
 ![Landing page](docs/screenshots/home.png)
 
@@ -46,7 +48,7 @@ For a persistent development fixture only, set NODE_ENV=development, provide a d
 | `pnpm evidence` | Re-run database CRUD, five queries and explain, then save their results and rendered screenshots |
 | `pnpm exec playwright install ffmpeg` | Install the optional Playwright recording encoder |
 
-The browser scripts default to Microsoft Edge. Set BROWSER_CHANNEL=chrome for an installed Google Chrome. Set RECORD=yes before running the browser script to regenerate docs/demo.webm. Tests require permission to start a local mongod process. The QR workflow starts from the decoded URL. Physical printing and camera scanning require a reachable host.
+The browser scripts default to Microsoft Edge. Set BROWSER_CHANNEL=chrome for an installed Google Chrome. Set RECORD=yes before running the browser script to save a separate silent test recording in .cache/browser-demo.webm. Tests require permission to start a local mongod process. The QR workflow starts from the decoded URL. Physical printing and camera scanning require a reachable host.
 
 ## Local configuration
 
