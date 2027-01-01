@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 530">
+<defs>
+<linearGradient id="edge" x2=".7" y2="1"><stop stop-color="#7897d3"/><stop offset="1" stop-color="#263f80"/></linearGradient>
+<linearGradient id="case" x2=".9" y2="1"><stop stop-color="#344f89"/><stop offset="1" stop-color="#0e2147"/></linearGradient>
+<linearGradient id="metal" x2=".4" y2="1"><stop stop-color="#839dda"/><stop offset=".55" stop-color="#e2edff"/><stop offset="1" stop-color="#98b4eb"/></linearGradient>
+<linearGradient id="screen" x2="1" y2=".8"><stop stop-color="#79c2ff"/><stop offset=".54" stop-color="#376ff9"/><stop offset="1" stop-color="#193ac4"/></linearGradient>
+<linearGradient id="white" x2=".25" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#dae7ff"/></linearGradient>
+<pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.7" fill="#9ebfff"/></pattern>
+<pattern id="keys" width="19" height="12" patternUnits="userSpaceOnUse"><rect width="16" height="10" y="1" rx="2" fill="#97b5eb"/><rect width="16" height="8" rx="2" fill="white"/></pattern>
+<filter id="shadow" x="-50%" y="-60%" width="200%" height="230%"><feDropShadow dx="0" dy="13" stdDeviation="13" flood-color="#24488d" flood-opacity=".16"/></filter>
+<clipPath id="panel"><rect width="340" height="202" rx="7"/></clipPath>
+</defs>
+<ellipse cx="335" cy="264" rx="246" ry="237" fill="#e0ebff"/>
+<path d="M65 331C-57 155 491 -18 606 170S185 539 65 331Z" stroke="#b2ccff" stroke-width="1.6" stroke-dasharray="6 7" fill="none"/>
+<path fill="url(#dots)" d="M440 28h119v102H440zM55 295h120v114H55z"/>
+<g stroke="#649afc" stroke-width="4" stroke-linecap="round"><path d="M92 140h20m-10-10v20M537 303h16m-8-8v16M376 47h12m-6-6v12"/></g>
+<circle cx="592" cy="256" r="6" fill="#85acff"/><circle cx="99" cy="263" r="5" fill="#588bf5"/>
+<g filter="url(#shadow)">
+<path d="M263 388l104-19 70 20v9l-111 23-63-24Z" fill="#849fd6"/>
+<path d="M263 388l105-22 69 23-112 23Z" fill="url(#white)"/>
+<path d="M312 327l65-12q-4 61 25 70l-73 14q-22-10-17-72" fill="url(#metal)"/>
+<path d="M312 327q-5 60 17 72l9-2q-19-13-15-70" fill="#7894cd"/>
+<g transform="matrix(1 -.16 0 1 159 121)">
+<rect width="378" height="259" rx="20" fill="url(#edge)"/>
+<rect width="372" height="258" y="2" rx="19" fill="url(#case)"/>
+<g transform="translate(15 17)" clip-path="url(#panel)">
+<rect width="340" height="202" fill="url(#screen)"/>
+<path d="M-20 219Q95 -10 376 58Q137 41 94 266" fill="#82caff" opacity=".45"/>
+<path d="M0 180C110 52 250 221 360 65V220H0" fill="#1640d3" opacity=".52"/>
+<path d="M0 188C143 144 232 226 360 117V220H0" fill="#0b2fba" opacity=".5"/>
+<g transform="translate(169 100)" stroke="white" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-46" y="-36" width="92" height="62" rx="8"/><path d="M0 28v12m-23 1h46M-23 -5h10l8-16 11 31 8-15h10"/></g>
+</g>
+<circle cx="185" cy="10" r="3" fill="#8098c9"/><circle cx="342" cy="237" r="3" fill="#56e9d5"/><path d="M164 238h38" stroke="#607da8" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g transform="matrix(1 -.19 .76 .49 114 440)">
+<rect width="237" height="88" y="10" rx="9" fill="#8da9df"/><rect width="237" height="88" rx="9" fill="url(#white)"/><rect x="6" y="8" width="223" height="72" fill="url(#keys)"/><rect x="58" y="72" width="92" height="10" rx="3" fill="white"/>
+</g>
+<g transform="rotate(-18 470 446)"><rect x="438" y="426" width="75" height="46" rx="23" fill="#8faee3"/><rect x="437" y="420" width="75" height="44" rx="22" fill="url(#white)"/><path d="M439 441h31" stroke="#92addd" stroke-width="2"/><rect x="453" y="438" width="13" height="6" rx="3" fill="#6686c4"/></g>
+</g>
+<g filter="url(#shadow)" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="16" fill="#142e52">
+<rect x="28" y="164" width="206" height="76" rx="16" fill="white"/>
+<rect x="43" y="179" width="46" height="46" rx="13" fill="#e7efff"/>
+<g stroke="#2463ef" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M54 191h24v17H63l-7 6v-6h-2Z"/><path d="M61 198h10m-10 5h6"/></g>
+<text x="101" y="198">Issue reported</text><text x="101" y="218" fill="#697f9d" font-size="13" font-weight="400">Lab A · PC 014</text>
+<rect x="434" y="322" width="186" height="74" rx="16" fill="white"/>
+<circle cx="473" cy="359" r="21" fill="#d5f9ea"/><circle cx="473" cy="359" r="13" fill="#11b880"/><path d="M467 359l4 4 8-9" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/>
+<text x="507" y="355">Resolved</text><text x="507" y="375" fill="#697f9d" font-size="13" font-weight="400">By IT support</text>
+<g transform="translate(470 52) rotate(10)"><rect width="75" height="75" rx="21" fill="white"/><path d="M53 18a16 16 0 0 0-21 19L17 52q-5 10 6 10l16-16a16 16 0 0 0 19-21L48 35l-8-2-2-8Z" fill="#2865ee"/></g>
+</g></svg>

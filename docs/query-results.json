@@ -1,0 +1,85 @@
+{
+  "Database and CRUD": {
+    "database": "labissue_coursework",
+    "counts": {
+      "computers": 30,
+      "notifications": 122,
+      "maintenance_records": 15,
+      "issues": 32,
+      "users": 5,
+      "labs": 3,
+      "settings": 0
+    },
+    "create": "PRACTICE",
+    "read": "Practice lab",
+    "update": {
+      "modified": 1,
+      "floor": "2"
+    },
+    "delete": {
+      "removed": 1,
+      "remaining": 0
+    }
+  },
+  "Five database queries": {
+    "highPriorityOpen": 6,
+    "lastSevenDays": 9,
+    "byStatus": [
+      {
+        "_id": "Resolved",
+        "count": 15
+      },
+      {
+        "_id": "Assigned",
+        "count": 6
+      },
+      {
+        "_id": "Reported",
+        "count": 6
+      },
+      {
+        "_id": "In Progress",
+        "count": 5
+      }
+    ],
+    "machinesUnderRepair": [
+      "LAB-A-PC-003",
+      "LAB-B-PC-003",
+      "LAB-C-PC-003"
+    ],
+    "commonRepairs": [
+      {
+        "_id": "Hardware: CPU issue",
+        "count": 2
+      },
+      {
+        "_id": "Hardware: Monitor issue",
+        "count": 2
+      },
+      {
+        "_id": "Hardware: Other hardware problem",
+        "count": 2
+      }
+    ]
+  },
+  "Index usage": {
+    "indexes": [
+      "_id_",
+      "ticketId_1",
+      "openKey_1",
+      "reportedBy_1_createdAt_-1",
+      "assignedTechnician_1_createdAt_-1",
+      "labId_1_computerId_1",
+      "status_1_createdAt_-1",
+      "priority_1_createdAt_-1",
+      "createdAt_-1"
+    ],
+    "query": {
+      "ticketId": "DEMO-1001"
+    },
+    "winningPlanUsesTicketId": true,
+    "keysExamined": 1,
+    "documentsExamined": 1,
+    "returned": 1
+  }
+}
