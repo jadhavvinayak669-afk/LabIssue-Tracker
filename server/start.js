@@ -7,7 +7,7 @@ if (env.NODE_ENV === "production" && !origin.startsWith("https://"))
 if (!env.MONGODB_URI) throw Error("Set MONGODB_URI");
 app.listen(
   env.PORT || 3000,
-  env.HOST || (env.RENDER ? "0.0.0.0" : "127.0.0.1"),
+  "127.0.0.1",
   () => console.log("LabIssue Tracker", origin),
 );
 async function start() {
