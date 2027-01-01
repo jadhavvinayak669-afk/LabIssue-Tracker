@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import QRCode from "qrcode";
 import {
   User,
+  Issue,
   Computer,
   Lab,
   Maintenance,
@@ -98,13 +99,11 @@ export async function lookup(req, res) {
 }
 export async function qr(req, res) {
   const c = found(await Computer.findById(req.params.id));
-  res
-    .type("png")
-    .send(
-      await QRCode.toBuffer(origin + "/#report/" + c.qrIdentifier, {
-        width: 500,
-      }),
-    );
+  res.type("png").send(
+    await QRCode.toBuffer(origin + "/#report/" + c.qrIdentifier, {
+      width: 500,
+    }),
+  );
 }
 export async function users(req, res) {
   const f = search(req.query.q, ["name", "email", "rollNumber", "employeeId"]);
@@ -143,7 +142,6 @@ export async function updateSettings(req, res) {
   const b = z
     .strictObject({
       registration: z.boolean(),
-      allowClaim: z.boolean(),
       categories: z.array(str()).min(1).max(100),
     })
     .parse(req.body);
@@ -151,12 +149,22 @@ export async function updateSettings(req, res) {
   await Settings.updateOne({ _id: "main" }, b, { upsert: true });
   ok(res, true);
 }
+// Old notices and repairs can outlive a reassignment or a reopening.
+async function assignedRecords(user) {
+  if (user.role !== "technician") return {};
+  const ids = await Issue.distinct("_id", { assignedTechnician: user._id });
+  return { issueId: { $in: ids } };
+}
+export async function noticeFilter(user) {
+  return { recipient: user._id, ...(await assignedRecords(user)) };
+}
 export async function maintenance(req, res) {
   const computer = req.params.id || req.query.computerId;
   await list(
     req,
     res,
     Maintenance.find({
+      ...(await assignedRecords(req.user)),
       ...search(req.query.q, ["problemDescription", "solution"]),
       ...(computer ? { computerId: id.parse(computer) } : {}),
     })
@@ -169,7 +177,7 @@ export async function maintenance(req, res) {
 export async function read(req, res) {
   await Notice.updateMany(
     {
-      recipient: req.user.id,
+      ...(await noticeFilter(req.user)),
       ...(req.params.id ? { _id: req.params.id } : {}),
     },
     { isRead: true },

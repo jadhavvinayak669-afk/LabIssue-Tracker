@@ -8,6 +8,18 @@ import { rateLimit } from "express-rate-limit";
 import api from "./routes/api.js";
 import { fail } from "./middleware/access.js";
 const app = express();
+app.get("/healthz", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    if (mongoose.connection.readyState === 1) {
+      await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 2500 });
+      return res.json({ status: "ready" });
+    }
+  } catch {
+    // Connection errors must not expose database details.
+  }
+  res.status(503).json({ status: "unavailable" });
+});
 const secure = origin.startsWith("https:");
 if (env.TRUST_PROXY_HOPS) app.set("trust proxy", Number(env.TRUST_PROXY_HOPS));
 app.use(

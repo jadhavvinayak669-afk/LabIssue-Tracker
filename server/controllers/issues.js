@@ -126,7 +126,7 @@ async function filter(req) {
   if (q.unassigned) f.assignedTechnician = null;
   return {
     $and: [
-      scope(req.user, await settings()),
+      scope(req.user),
       f,
       search(q.q, ["title", "ticketId", "description"]),
     ],
@@ -185,7 +185,7 @@ export async function detail(req, res) {
     await populate(
       Issue.findOne({
         _id: req.params.id,
-        ...scope(req.user, await settings()),
+        ...scope(req.user),
       }),
     )
       .populate("statusHistory.updatedBy", "name")

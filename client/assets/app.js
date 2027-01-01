@@ -12,6 +12,7 @@ import {
 } from "./ui.js";
 import { landing, account } from "./public.js";
 import { dashboard } from "./dashboard.js";
+import { stopWatching } from "./live.js";
 import {
   issues,
   report,
@@ -33,7 +34,6 @@ const menus = {
   technician: {
     dashboard: common.dashboard,
     assigned: ["Assigned to me", "person-check"],
-    issues: ["Accessible issues", "ticket-detailed"],
     maintenance: ["Maintenance", "tools"],
   },
   admin: {
@@ -83,6 +83,7 @@ function shell(page) {
 }
 let running = false;
 async function render() {
+  stopWatching();
   const [path, query] = location.hash.slice(1).split("?"),
     [page = "home", param] = path.split("/");
   const q = Object.fromEntries(new URLSearchParams(query));

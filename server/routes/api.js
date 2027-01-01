@@ -83,22 +83,25 @@ api.post(
 api.get("/issues/export", admin, i.issues);
 api.get("/issues/:id", i.detail);
 api.get("/issues/:id/photo", i.detail);
-api.patch("/issues/:id/status", staff, i.mutate("status"));
-api.patch("/issues/:id/assign", staff, i.mutate("assign"));
-api.post("/issues/:id/remarks", staff, i.mutate("remarks"));
-api.post("/issues/:id/reopen", allow("student", "admin"), i.mutate("reopen"));
+api.patch("/issues/:id/status", allow("technician"), i.mutate("status"));
+api.patch("/issues/:id/assign", admin, i.mutate("assign"));
+api.post("/issues/:id/remarks", allow("technician"), i.mutate("remarks"));
+api.post("/issues/:id/reopen", allow("student"), i.mutate("reopen"));
 api.get("/analytics/overview", overview);
 api.get("/analytics/issues-by-category", overview);
 api.get("/analytics/issues-by-status", overview);
 api.get("/analytics/computer-performance", staff, overview);
 api.get("/analytics/technician-performance", admin, overview);
 api.get("/notifications", async (req, res) =>
-  list(req, res, Notice.find({ recipient: req.user.id })),
+  list(req, res, Notice.find(await r.noticeFilter(req.user))),
 );
 api.get("/notifications/unread", async (req, res) =>
   ok(
     res,
-    await Notice.countDocuments({ recipient: req.user.id, isRead: false }),
+    await Notice.countDocuments({
+      ...(await r.noticeFilter(req.user)),
+      isRead: false,
+    }),
   ),
 );
 api.patch("/notifications/read-all", r.read);

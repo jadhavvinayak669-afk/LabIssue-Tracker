@@ -4,7 +4,7 @@
 
 A student whose keyboard fails during a practical needs help at a specific machine. Searching for a technician costs time and leaves no record of earlier failures. The application links a report to a lab and computer, sends it to the technical team, and preserves repair notes for later diagnosis.
 
-The student submits a report with an optional photo. An administrator assigns it or an authorized technician claims it. The technician starts work and records the solution. The student sees the status history and can reopen a resolved ticket. Staff can close a resolved ticket. A blocked repair moves to Unable to Resolve for reassignment. Administrators may return in-progress work to Assigned to transfer it. Closing a ticket ends the workflow.
+The student submits a report with an optional photo. Only an administrator can assign or reassign the ticket. Technicians see only tickets currently assigned to them, including related repair records and notifications. The technician starts work and records the solution. The student sees the status history and can reopen a resolved ticket. Only the assigned technician can add troubleshooting remarks, mark a repair resolved or close the ticket. Administrators monitor the timeline and cannot directly change repair status. A blocked repair moves to Unable to Resolve for reassignment. Administrators may return in-progress work to Assigned to transfer it. Closing a ticket ends the workflow.
 
 ## Database structure
 
@@ -16,7 +16,7 @@ The student submits a report with an optional photo. An administrator assigns it
 | issues | References reporter, technician, lab and computer. Embedded statusHistory keeps previous and new status, actor, time and remarks with the ticket. Optional attachments, justification and solution demonstrate flexible documents. |
 | notifications | Per-recipient history, issue reference and read state. The bell polls every 20 seconds. |
 | maintenance_records | Each resolution adds a separate repair linked to the computer, issue and assigned technician. A reopened ticket retains earlier repairs. |
-| settings | A single configuration document stores categories, self-registration and technician claim policy. Defaults apply before first save. |
+| settings | A single configuration document stores categories and the self-registration policy. Defaults apply before first save. |
 
 The application populates names and codes from references. MongoDB transactions commit status changes, notifications and repair records together. A sparse unique openKey prevents two unresolved reports for the same computer and category. Generic Other or General problems additionally use the normalized title. This rule can group distinct faults within a specific category. A duplicate response exposes only the ticket reference. Students cannot read another reporter's details or photo.
 

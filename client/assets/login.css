@@ -1,0 +1,247 @@
+.signin {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 45% 55%;
+  background: white;
+}
+.signin-art {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(32px, 4vw, 80px) 0 0;
+  background:
+    radial-gradient(ellipse at 80% 78%, #123e96, transparent 68%),
+    linear-gradient(150deg, #071832, #0d285a);
+  color: white;
+  overflow: hidden;
+}
+.signin-art .brand,
+.signin-intro {
+  margin-left: 12%;
+  margin-right: 8%;
+  color: white;
+}
+.signin-art .brand b {
+  color: #8abaff;
+}
+.signin-intro {
+  margin-top: auto;
+  padding-top: 55px;
+}
+.signin-intro h1 {
+  font-size: clamp(39px, 4.2vw, 78px);
+  letter-spacing: -0.045em;
+  line-height: 1.09;
+  margin: 0;
+}
+.signin-intro p {
+  color: #c1d3f1;
+  font-size: clamp(16px, 1.25vw, 20px);
+  max-width: 22em;
+  margin: 20px 0 0;
+}
+.signin-art img {
+  width: 100%;
+  height: clamp(290px, 48svh, 44vw);
+  object-fit: contain;
+  margin: auto auto 0;
+}
+.signin-body {
+  display: flex;
+  flex-direction: column;
+  padding: 38px 9% 60px;
+}
+.home-link {
+  align-self: flex-end;
+  color: var(--muted);
+  font-size: 14px;
+}
+.home-link i {
+  margin-right: 6px;
+}
+.signin-inner {
+  width: min(100%, 448px);
+  margin: auto;
+  padding: 34px 0 0;
+}
+.signin-inner h2 {
+  font-size: 38px;
+  letter-spacing: -0.045em;
+}
+.signin-inner > p {
+  font-size: 16px;
+  margin: 8px 0 25px;
+}
+.portal-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.portal-options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #d6dfea;
+  border-radius: 12px;
+  height: 94px;
+  cursor: pointer;
+  color: #455670;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.portal-options label > i {
+  font-size: 25px;
+  line-height: 1.35;
+}
+.portal-options input {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #c2ccdd;
+  border-radius: 50%;
+  background: white;
+  cursor: pointer;
+}
+.portal-options input:checked {
+  background: var(--blue);
+  border: 3px solid white;
+  box-shadow: 0 0 0 1.5px var(--blue);
+}
+.portal-options label:hover {
+  background: #f7faff;
+  border-color: #829dcf;
+}
+.portal-options label:has(:checked) {
+  color: #1e59d2;
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 0.6px var(--blue);
+  background: #f0f6ff;
+}
+.portal-options label:has(:focus-visible) {
+  outline: 3px solid #9bbfff;
+  outline-offset: 3px;
+}
+.signin-input {
+  display: flex;
+  align-items: center;
+  margin: 8px 0 20px;
+  border: 1px solid #d1dbe8;
+  border-radius: 10px;
+  padding-left: 15px;
+  color: #738198;
+  gap: 12px;
+  font-size: 17px;
+}
+.signin-input:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #2563eb18;
+}
+.signin-input input {
+  border: none;
+  outline: none;
+  background: transparent;
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  color: var(--ink);
+  height: 49px;
+  border-radius: 9px;
+}
+.signin-input input::placeholder {
+  color: #7e8ca1;
+}
+.signin-input button {
+  border: 0;
+  background: none;
+  color: inherit;
+  width: 48px;
+  height: 46px;
+}
+.signin-body .spread a {
+  font-size: 13px;
+}
+.signin-body .error {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.signin-body .btn {
+  width: 100%;
+  height: 51px;
+  font-size: 15px;
+  margin-top: 5px;
+}
+.signin-help {
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 26px;
+}
+@media (max-width: 900px) {
+  .signin {
+    display: block;
+  }
+  .signin-art {
+    padding: 22px 5%;
+    flex-direction: row;
+  }
+  .signin-art .brand {
+    margin: 0;
+  }
+  .signin-art img,
+  .signin-intro {
+    display: none;
+  }
+  .signin-body {
+    padding: 0 6% 38px;
+  }
+  .signin-body .home-link {
+    position: absolute;
+    top: 31px;
+    right: 5%;
+    color: white;
+    font-size: 13px;
+  }
+  .signin-inner {
+    padding-top: clamp(34px, 7vh, 75px);
+  }
+  .signin-inner h2 {
+    font-size: 32px;
+  }
+  .signin-inner > p {
+    font-size: 14px;
+  }
+  .portal-options {
+    gap: 8px;
+  }
+  .portal-options label {
+    font-size: 13px;
+    height: 88px;
+  }
+  .portal-options input {
+    top: 8px;
+    right: 8px;
+    width: 11px;
+    height: 11px;
+  }
+  .signin-input input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .home-link i {
+    display: none;
+  }
+  .signin-body .home-link {
+    font-size: 11px;
+  }
+  .portal-options label {
+    font-size: 12px;
+  }
+}

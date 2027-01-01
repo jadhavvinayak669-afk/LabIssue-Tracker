@@ -56,7 +56,9 @@ export async function api(path, method = "GET", body, quiet = false) {
         state.user = null;
         location.hash = "login";
       }
-      throw Error(result.error || "Request failed.");
+      throw Object.assign(Error(result.error || "Request failed."), {
+        status: res.status,
+      });
     }
     return result.data;
   } catch (e) {
@@ -119,7 +121,7 @@ export function bind(selector, fn) {
   if (!f) return;
   f.onsubmit = async (e) => {
     e.preventDefault();
-    const submit = f.querySelector("button");
+    const submit = f.querySelector('button[type="submit"], button:not([type])');
     submit.disabled = true;
     const err = f.querySelector(".error");
     if (err) err.textContent = "";

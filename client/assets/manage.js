@@ -63,7 +63,6 @@ export function settings() {
   $("#view").innerHTML = panel(
     form(
       check("registration", "Open student registration") +
-        check("allowClaim", "Allow technicians to claim new tickets") +
         area(
           "categories",
           "Issue categories · one per line",
@@ -77,7 +76,6 @@ export function settings() {
   bind("#edit", async (d) => {
     await api("settings", "PUT", {
       registration: !!d.registration,
-      allowClaim: !!d.allowClaim,
       categories: d.categories
         .split("\n")
         .map((s) => s.trim())
@@ -97,6 +95,7 @@ export async function manage(page, q) {
   resource = role ? "users" : page;
   current = page;
   const p = new URLSearchParams(q);
+  p.delete("ticket");
   if (role) p.set("role", role);
   const data = await api(resource + "?" + p);
   rows = data.items;
@@ -141,9 +140,16 @@ export async function manage(page, q) {
         pager(data),
     );
   filters(page);
+  if (page === "technicians" && /^[a-f\d]{24}$/i.test(q.ticket))
+    await handle("edit", "");
 }
 export async function handle(name, id) {
   const route = location.hash.slice(1);
+  const ticket = new URLSearchParams(route.split("?")[1]).get("ticket");
+  const back =
+    current === "technicians" && /^[a-f\d]{24}$/i.test(ticket)
+      ? "issue/" + ticket
+      : null;
   if (name === "logout") {
     await api("auth/logout", "POST");
     state.user = null;
@@ -161,6 +167,7 @@ export async function handle(name, id) {
     return;
   }
   if (name === "cancel") {
+    if (back) return go(back);
     $("#editor").innerHTML = "";
     return;
   }
@@ -245,6 +252,11 @@ export async function handle(name, id) {
         .map((v) => v.trim())
         .filter(Boolean);
     await api(resource + (id ? "/" + id : ""), id ? "PUT" : "POST", data);
-    go(route, "Record saved");
+    go(
+      back || route,
+      back
+        ? "Technician saved. Choose their name to assign the ticket."
+        : "Record saved",
+    );
   });
 }

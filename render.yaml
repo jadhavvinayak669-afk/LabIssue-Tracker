@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: labissue-tracker
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm exec --yes --package=pnpm@11.25.0 -- pnpm install --prod --frozen-lockfile
+    startCommand: node server/start.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false

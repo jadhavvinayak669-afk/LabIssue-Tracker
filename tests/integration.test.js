@@ -54,6 +54,7 @@ after(async () => {
   await db?.stop();
 });
 test("access, registration and sessions", async () => {
+  await request(app).get("/healthz").expect(200, { status: "ready" });
   await request(app).get("/api/issues").expect(401);
   await s
     .post("/api/auth/register")
@@ -62,6 +63,12 @@ test("access, registration and sessions", async () => {
   await s.post("/api/auth/register").send(person("ari")).expect(201);
   await s.post("/api/auth/register").send(person("ari")).expect(409);
   await other.post("/api/auth/register").send(person("mira")).expect(201);
+  const denied = await s
+    .post("/api/auth/login")
+    .send({ email: person("ari").email, password, role: "admin" })
+    .expect(401);
+  assert.equal(denied.headers["set-cookie"], undefined);
+  await s.get("/api/auth/me").expect(401);
   await s
     .post("/api/auth/login")
     .send({ email: person("ari").email, password: "bad" })
@@ -139,7 +146,15 @@ test("photo, ownership, duplicate reference, filtering and index", async () => {
       .expect(201)
   ).body.data;
   path = "/api/issues/" + ticket.id;
-  await s.get(path + "/photo").expect("Content-Type", /jpeg/);
+  const downloaded = await s
+    .get(path + "/photo")
+    .expect(200)
+    .expect("Content-Type", /jpeg/);
+  assert.equal((await sharp(downloaded.body).metadata()).format, "jpeg");
+  assert.equal(
+    await mongoose.connection.db.collection("issue_photos").countDocuments(),
+    1,
+  );
   await other.get(path).expect(404);
   await other.get(path + "/photo").expect(404);
   assert.equal(
@@ -156,6 +171,14 @@ test("photo, ownership, duplicate reference, filtering and index", async () => {
   );
 });
 test("assignment, history, remarks, maintenance, statistics, reopen", async () => {
+  assert.equal((await get(t, "issues")).total, 0);
+  assert.equal(await get(t, "notifications/unread"), 0);
+  assert.equal(await Notice.countDocuments({ recipient: tech.id }), 0);
+  await t.get(path).expect(404);
+  await t
+    .patch(path + "/assign")
+    .send({ technicianId: tech.id })
+    .expect(403);
   await s
     .patch(path + "/assign")
     .send({})
@@ -172,6 +195,23 @@ test("assignment, history, remarks, maintenance, statistics, reopen", async () =
     .patch(path + "/status")
     .send({ status: "In Progress" })
     .expect(200);
+  await a
+    .patch(path + "/status")
+    .send({
+      status: "Resolved",
+      resolutionNote: "Attempted admin resolution",
+    })
+    .expect(403);
+  await a
+    .post(path + "/remarks")
+    .send({ remarks: "Admin note" })
+    .expect(403);
+  await a
+    .patch(path + "/assign")
+    .send({ technicianId: tech.id })
+    .expect(409);
+  assert.equal((await get(a, "issues/" + ticket.id)).status, "In Progress");
+  assert.equal(await Maintenance.countDocuments({ issueId: ticket.id }), 0);
   await t
     .post(path + "/remarks")
     .send({ remarks: "Testing cable" })
@@ -185,6 +225,14 @@ test("assignment, history, remarks, maintenance, statistics, reopen", async () =
     .send({ status: "Resolved", resolutionNote: "Replaced keyboard" })
     .expect(200);
   const info = await get(s, "issues/" + ticket.id);
+  await a
+    .patch(path + "/status")
+    .send({ status: "Closed" })
+    .expect(403);
+  await a
+    .post(path + "/reopen")
+    .send({})
+    .expect(403);
   assert.equal(info.statusHistory.length, 5);
   assert.equal(info.reportedBy._id, student._id);
   assert.equal((await get(t, "computers/" + pc._id + "/history")).total, 1);
@@ -209,9 +257,18 @@ test("assignment, history, remarks, maintenance, statistics, reopen", async () =
     .post(path + "/reopen")
     .send({})
     .expect(200);
+  await t.get(path + "/photo").expect(404);
+  assert.equal((await get(t, "maintenance")).total, 0);
+  assert.equal((await get(t, "computers/" + pc._id + "/history")).total, 0);
+  assert.equal((await get(t, "notifications")).total, 0);
+  assert.equal((await get(t, "analytics/overview")).cards["Total issues"], 0);
   await t
     .patch(path + "/assign")
     .send({})
+    .expect(403);
+  await a
+    .patch(path + "/assign")
+    .send({ technicianId: tech.id })
     .expect(200);
   assert.ok(await get(s, "notifications/unread"));
   await s.patch("/api/notifications/read-all").expect(200);
@@ -219,7 +276,11 @@ test("assignment, history, remarks, maintenance, statistics, reopen", async () =
   assert.ok(await Notice.exists({ recipient: tech.id }));
 });
 test("management, settings, technician visibility and concurrent reports", async () => {
-  const opts = { registration: false, allowClaim: false, categories };
+  const opts = { registration: false, categories };
+  await a
+    .put("/api/settings")
+    .send({ ...opts, allowClaim: true })
+    .expect(400);
   await a.put("/api/settings").send(opts).expect(200);
   await t.put("/api/settings").send(opts).expect(403);
   await s.post("/api/auth/register").send(person("new")).expect(403);
@@ -248,6 +309,29 @@ test("management, settings, technician visibility and concurrent reports", async
     .send({ name: "Sana P", email: values.email, employeeId: "E03" })
     .expect(200);
   assert.equal((await get(a, "users/" + id)).name, "Sana P");
+  const second = agent();
+  await login(second, "sana").expect(200);
+  await a
+    .patch(path + "/assign")
+    .send({ technicianId: id })
+    .expect(200);
+  await second.get(path).expect(200);
+  await t.get(path).expect(404);
+  await t
+    .patch(path + "/status")
+    .send({ status: "In Progress" })
+    .expect(404);
+  await t
+    .post(path + "/remarks")
+    .send({ remarks: "test" })
+    .expect(404);
+  assert.equal((await get(t, "issues?unassigned=1")).total, 0);
+  assert.equal((await get(t, "notifications")).total, 0);
+  await a
+    .patch(path + "/assign")
+    .send({ technicianId: tech.id })
+    .expect(200);
+  await second.get(path).expect(404);
   const results = await Promise.all(
     [s, other].map((x) =>
       x
@@ -265,7 +349,7 @@ test("management, settings, technician visibility and concurrent reports", async
   );
   await a
     .put("/api/settings")
-    .send({ ...opts, registration: true, allowClaim: true })
+    .send({ ...opts, registration: true })
     .expect(200);
   await t
     .patch(path + "/status")

@@ -44,7 +44,11 @@ export async function register(req, res) {
 const dummy = bcrypt.hashSync(randomBytes(24).toString("hex"), 12);
 export async function login(req, res) {
   const b = z
-    .strictObject({ email, password: z.string().min(1).max(100) })
+    .strictObject({
+      email,
+      password: z.string().min(1).max(100),
+      role: z.enum(roles).optional(),
+    })
     .parse(req.body);
   const u = await User.findOne({ email: b.email }).select("+passwordHash");
   if (
@@ -53,6 +57,11 @@ export async function login(req, res) {
     !u?.isActive
   )
     fail(401, "Invalid credentials or inactive account.");
+  if (b.role && b.role !== u.role)
+    fail(
+      401,
+      "This account uses a different role. Check your selection and try again.",
+    );
   const token = jwt.sign({ v: u.version }, env.JWT_SECRET, {
     subject: u.id,
     expiresIn: "8h",

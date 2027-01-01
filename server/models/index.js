@@ -158,14 +158,12 @@ export const Settings = model("Settings", {
   _id: String,
   categories: [String],
   registration: Boolean,
-  allowClaim: Boolean,
 });
 export async function settings() {
   return (
-    (await Settings.findById("main")) || {
+    (await Settings.findById("main").select("registration categories")) || {
       categories,
       registration: true,
-      allowClaim: true,
     }
   );
 }

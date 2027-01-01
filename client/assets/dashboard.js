@@ -13,6 +13,7 @@ import {
   esc,
 } from "./ui.js";
 import { issueTable } from "./issues.js";
+import { watch } from "./live.js";
 const titles = {
   category: "Issues by category",
   status: "Issue status",
@@ -91,9 +92,11 @@ function chart(key, data) {
   );
 }
 export async function dashboard(analytics, q) {
-  const stats = await api(
+  const paths = [
     "analytics/overview" + (analytics ? "?" + new URLSearchParams(q) : ""),
-  );
+  ];
+  if (!analytics) paths.push("issues?limit=5");
+  const initial = await Promise.all(paths.map((path) => api(path)));
   const keys = analytics
     ? Object.keys(titles)
     : [
@@ -101,28 +104,34 @@ export async function dashboard(analytics, q) {
         "timeline",
         ...(state.user.role === "technician" ? ["computers", "priority"] : []),
       ];
-  const cards = Object.entries(stats.cards)
-    .map(
-      ([label, value], n) =>
-        `<article><span class="tile">${icon(["ticket-detailed", "clock", "tools", "check-circle", "pc-display", "wrench"][n])}</span><div><small>${label}</small><strong>${value}</strong></div></article>`,
-    )
-    .join("");
-  const recent = analytics
-    ? ""
-    : panel(
-        issueTable((await api("issues?limit=5")).items),
-        `<div class="spread">Recent issues ${link("issues", "View all →")}</div>`,
-      );
+  function draw(stats, tickets) {
+    const cards = Object.entries(stats.cards)
+      .map(
+        ([label, value], n) =>
+          `<article><span class="tile">${icon(["ticket-detailed", "clock", "tools", "check-circle", "pc-display", "wrench"][n])}</span><div><small>${label}</small><strong>${value}</strong></div></article>`,
+      )
+      .join("");
+    const recent = analytics
+      ? ""
+      : panel(
+          issueTable(tickets.items),
+          `<div class="spread">Recent issues ${link(state.user.role === "technician" ? "assigned" : "issues", "View all →")}</div>`,
+        );
+    state.charts.forEach((c) => c.destroy());
+    state.charts = [];
+    $("#overview").innerHTML =
+      `<div class="metrics">${cards}</div><div class="charts">${keys.map((k) => panel(`<div class="plot"><canvas id="${k}"></canvas></div>`, titles[k])).join("")}</div>` +
+      recent;
+    keys.forEach((k) => chart(k, stats[k]));
+  }
   const range = analytics
     ? panel(
         `<form id="range" class="filters">${field("from", "From · UTC", "date", q.from, "")}${field("to", "Through · UTC", "date", q.to, "")}${btn("Apply")}${[1, 7, 30].map((n) => btn(n === 1 ? "Today" : "Last " + n + " days", 'type="button" data-days="' + n + '"', "btn-light")).join("")}${link("analytics", "All time")}<a class="btn btn-light" href="/api/issues/export?${esc(new URLSearchParams(q))}">Export CSV</a></form><small>Dates filter ticket creation. Computer counts reflect current inventory.</small>`,
       )
     : "";
-  $("#view").innerHTML =
-    range +
-    `<div class="metrics">${cards}</div><div class="charts">${keys.map((k) => panel(`<div class="plot"><canvas id="${k}"></canvas></div>`, titles[k])).join("")}</div>` +
-    recent;
-  keys.forEach((k) => chart(k, stats[k]));
+  $("#view").innerHTML = range + '<div id="overview"></div>';
+  draw(...initial);
+  watch(paths, initial, draw);
   bind("#range", (v) => go("analytics?" + new URLSearchParams(v)));
   document.querySelectorAll("[data-days]").forEach(
     (b) =>

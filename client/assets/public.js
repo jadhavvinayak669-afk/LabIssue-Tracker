@@ -1,17 +1,5 @@
-import {
-  icon,
-  brand,
-  btn,
-  form,
-  field,
-  link,
-  api,
-  bind,
-  go,
-  state,
-  $,
-  esc,
-} from "./ui.js";
+import { login } from "./login.js";
+import { icon, brand, form, field, link, api, bind, go, $, esc } from "./ui.js";
 const header = `<header><div class="wrap spread">${brand}<nav><a href="#home">Home</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#about">About</a></nav><div class="actions">${link("login", "Log in", "plain")}${link("register", "Get started " + icon("arrow-right"), "btn-primary")}</div></div></header>`;
 const steps = [
   [
@@ -39,7 +27,7 @@ const features = [
   [
     "tools",
     "Technician workspace",
-    "Claim requests, record repairs and review computer history.",
+    "Review assigned tickets, document repairs and update students.",
   ],
   [
     "bar-chart-line",
@@ -81,14 +69,25 @@ export const pw = (
   attrs = 'required minlength="12"',
 ) => field(name, label, "password", "", attrs);
 export function account(page, param) {
-  const title = {
-    login: "Welcome back",
-    register: "Student registration",
-    forgot: "Forgot password?",
-    reset: "Choose a new password",
+  if (page === "login") return login(param);
+  const register = page === "register";
+  const [title, description, submit] = {
+    register: [
+      "Student registration",
+      "Create an account to report and track issues.",
+      "Create account",
+    ],
+    forgot: [
+      "Forgot password?",
+      "Request a reset link for your account.",
+      "Request reset link",
+    ],
+    reset: [
+      "Choose a new password",
+      "Enter a new password for your account.",
+      "Reset password",
+    ],
   }[page];
-  const login = page === "login",
-    register = page === "register";
   const fields =
     (register
       ? field("name", "Full name") +
@@ -96,37 +95,21 @@ export function account(page, param) {
         field("department", "Department")
       : "") +
     (page === "reset" ? "" : field("email", "Email address", "email")) +
-    (page === "forgot"
-      ? ""
-      : pw(
-          "password",
-          login ? "Password" : "Password · 12+ characters",
-          login ? "required" : 'required minlength="12"',
-        ));
+    (page === "forgot" ? "" : pw("password", "Password · 12+ characters"));
   const suffix = param && page !== "reset" ? "/" + esc(param) : "";
   $("#root").innerHTML =
-    header + `<main class="account">${panelContent()}</main>`;
-  function panelContent() {
-    return `<section class="panel"><h2>${title}</h2><p>${login ? "Sign in with your campus account." : register ? "Create an account to report and track issues." : page === "forgot" ? "Request a reset link for your account." : "Enter a new password for your account."}</p>${form(fields, { login: "Log in", register: "Create account", forgot: "Request reset link", reset: "Reset password" }[page])}<div class="spread mt-4">${login ? `<a href="#forgot">Forgot password?</a><a href="#register${suffix}">Register as student</a>` : `<a href="#login${suffix}">Back to login</a>`}</div></section>`;
-  }
+    header +
+    `<main class="account"><section class="panel"><h2>${title}</h2><p>${description}</p>${form(fields, submit)}<div class="spread mt-4"><a href="#login${suffix}">Back to login</a></div></section></main>`;
   bind("#edit", async (data) => {
     if (page === "reset") data.token = param;
-    const result = await api("auth/" + page, "POST", data);
-    if (login) {
-      state.user = await api("auth/me");
-      go(
-        result.role === "student" && param
-          ? "report" + (param === "new" ? "" : "/" + param)
-          : "dashboard",
-      );
-    } else
-      go(
-        "login" + suffix,
-        register
-          ? "Account created. Log in to continue."
-          : page === "forgot"
-            ? "If registered, check your inbox."
-            : "Password changed.",
-      );
+    await api("auth/" + page, "POST", data);
+    go(
+      "login" + suffix,
+      register
+        ? "Account created. Log in to continue."
+        : page === "forgot"
+          ? "If registered, check your inbox."
+          : "Password changed.",
+    );
   });
 }

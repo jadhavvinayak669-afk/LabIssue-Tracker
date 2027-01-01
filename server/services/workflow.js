@@ -4,7 +4,6 @@ import {
   Issue,
   Notice,
   Maintenance,
-  settings,
   transitions,
 } from "../models/index.js";
 import { fail, id, str } from "../middleware/access.js";
@@ -17,31 +16,19 @@ export const openKey = (i) =>
   (/: (other|general)/i.test(i.category)
     ? "|" + i.title.toLowerCase().replace(/\s+/g, " ")
     : "");
-export function scope(user, config) {
+export function scope(user) {
   if (user.role === "student") return { reportedBy: user._id };
-  if (user.role === "technician")
-    return config.allowClaim
-      ? {
-          $or: [
-            { assignedTechnician: user._id },
-            {
-              assignedTechnician: null,
-              status: { $in: ["Reported", "Reopened"] },
-            },
-          ],
-        }
-      : { assignedTechnician: user._id };
+  if (user.role === "technician") return { assignedTechnician: user._id };
   return {};
 }
 export async function notify(i, message, queue = false) {
   const recipients = [i.reportedBy];
   if (i.assignedTechnician) recipients.push(i.assignedTechnician);
   if (queue) {
-    const cfg = await settings();
     recipients.push(
       ...(await User.find({
         isActive: true,
-        role: { $in: cfg.allowClaim ? ["admin", "technician"] : ["admin"] },
+        role: "admin",
       }).distinct("_id")),
     );
   }
@@ -56,8 +43,11 @@ export async function notify(i, message, queue = false) {
   );
 }
 export async function change(user, issueId, action, b) {
-  const cfg = await settings();
-  const i = await Issue.findOne({ _id: issueId, ...scope(user, cfg) });
+  if (action === "assign" && user.role !== "admin")
+    fail(403, "Only administrators can assign tickets.");
+  if (action === "reopen" && user.role !== "student")
+    fail(403, "Only the reporting student can reopen a ticket.");
+  const i = await Issue.findOne({ _id: issueId, ...scope(user) });
   if (!i) fail(404, "Ticket not found.");
   const previousStatus = i.status;
   let next = previousStatus,
@@ -75,17 +65,20 @@ export async function change(user, issueId, action, b) {
     )
       fail(409, "This issue cannot be assigned.");
     const tech = await User.findOne({
-      _id: user.role === "admin" ? id.parse(b?.technicianId) : user.id,
+      _id: id.parse(b?.technicianId),
       role: "technician",
       isActive: true,
     });
     if (!tech) fail(400, "Select an active technician.");
-    if (user.role === "technician" && (!cfg.allowClaim || i.assignedTechnician))
-      fail(403, "Only administrators may reassign tasks.");
+    if (
+      ["Assigned", "In Progress"].includes(previousStatus) &&
+      i.assignedTechnician?.equals(tech._id)
+    )
+      fail(409, "This technician is already assigned.");
     i.assignedTechnician = tech._id;
     next = "Assigned";
     message = "Assigned to " + tech.name;
-    remarks = message + (remarks ? " — " + remarks : "");
+    remarks = message;
   } else if (action === "reopen") {
     if (previousStatus !== "Resolved")
       fail(409, "Only resolved issues can be reopened.");
@@ -94,8 +87,8 @@ export async function change(user, issueId, action, b) {
     i.resolvedAt = undefined;
     i.resolutionNote = undefined;
   } else {
-    if (user.role === "technician" && String(i.assignedTechnician) !== user.id)
-      fail(403, "Claim this issue first.");
+    if (user.role !== "technician" || String(i.assignedTechnician) !== user.id)
+      fail(403, "Only the assigned technician can update this ticket.");
     if (action === "remarks") {
       if (!remarks || previousStatus === "Closed")
         fail(400, "An open ticket and remark are required.");

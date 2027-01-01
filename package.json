@@ -1,6 +1,10 @@
 {
   "name": "labissue-tracker",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@11.25.0",
   "type": "module",
   "scripts": {
     "browser": "node tests/run-browser.js",

@@ -1,10 +1,12 @@
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
+import { unlink, readFile } from "node:fs/promises";
+import mongoose from "mongoose";
 import { v2 as cloud } from "cloudinary";
 import { env } from "../config/db.js";
 import { fail } from "../middleware/access.js";
 const remote = env.NODE_ENV !== "test" && !!env.CLOUDINARY_URL;
+const photos = () => mongoose.connection.db.collection("issue_photos");
 if (remote) cloud.config({ secure: true });
 export async function upload(file) {
   if (!file) return;
@@ -38,17 +40,26 @@ export async function upload(file) {
     );
     return "cloud:" + key;
   }
-  await mkdir("uploads", { recursive: true });
-  await writeFile("uploads/" + key, data);
-  return key;
+  await photos().insertOne({ _id: key, data, createdAt: new Date() });
+  return "mongo:" + key;
 }
 export async function remove(key) {
+  if (key.startsWith("mongo:"))
+    return photos().deleteOne({ _id: key.slice(6) });
   if (key.startsWith("cloud:"))
     return cloud.uploader.destroy(key.slice(6), { type: "authenticated" });
   await unlink("uploads/" + key);
 }
 export async function photo(key, res) {
   if (!key) fail(404, "No attachment.");
+  if (key.startsWith("mongo:")) {
+    const stored = await photos().findOne(
+      { _id: key.slice(6) },
+      { promoteBuffers: true },
+    );
+    if (!stored) fail(404, "Photo unavailable.");
+    return res.type("jpg").send(stored.data);
+  }
   if (key.startsWith("cloud:")) {
     const url = cloud.utils.private_download_url(key.slice(6), "jpg", {
       type: "authenticated",

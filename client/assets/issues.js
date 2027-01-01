@@ -1,3 +1,4 @@
+import { watch } from "./live.js";
 import {
   api,
   state,
@@ -23,7 +24,6 @@ import {
   statuses,
   $,
   icon,
-  toast,
 } from "./ui.js";
 export async function report(param) {
   const u = state.user;
@@ -35,8 +35,23 @@ export async function report(param) {
     form(
       field("roll", "Student ID", "text", u.rollNumber, "disabled") +
         field("student", "Student name", "text", u.name, "disabled") +
-        select("labId", "Laboratory", labs, scan?.labId, "labName") +
-        select("computerId", "Computer", []) +
+        select(
+          "labId",
+          "Laboratory",
+          labs,
+          scan?.labId,
+          "labName",
+          labs.length ? "Choose a laboratory" : "No laboratories available",
+        ) +
+        select(
+          "computerId",
+          "Computer",
+          [],
+          "",
+          null,
+          "Choose a laboratory first",
+        ) +
+        '<div class="wide" id="inventoryNote" role="status"></div>' +
         select("category", "Issue category", state.config.categories) +
         select("priority", "Priority", priorities, "Medium") +
         `<small id="hint" class="wide"></small><div class="wide" id="critical"></div>` +
@@ -68,19 +83,59 @@ export async function report(param) {
     lab = f.elements.labId,
     pc = f.elements.computerId,
     p = f.elements.priority;
+  const note = f.querySelector("#inventoryNote");
+  const submit = f.querySelector("button");
+  lab.disabled = !labs.length;
+  let requestNumber = 0;
+  function unavailable(placeholder, message = "") {
+    pc.replaceChildren(new Option(placeholder, ""));
+    pc.disabled = true;
+    submit.disabled = true;
+    note.textContent = message;
+  }
   lab.onchange = async () => {
+    const request = ++requestNumber;
     const value = lab.value;
-    pc.innerHTML = '<option value="">Choose a computer</option>';
-    if (!value) return;
+    if (!value)
+      return unavailable(
+        "Choose a laboratory first",
+        labs.length
+          ? ""
+          : "No active laboratories are registered. Ask your lab administrator to add a laboratory and its computers, then refresh this page.",
+      );
+    unavailable("Loading computers…");
     try {
       const data = await all("computers?labId=" + value);
-      if (lab.value === value)
-        pc.innerHTML += options(data, scan?.computerId, "computerCode");
+      if (request !== requestNumber) return;
+      if (!data.length)
+        return unavailable(
+          "No computers available",
+          "This laboratory has no active computers. Choose another lab or ask your lab administrator to register the computers.",
+        );
+      pc.replaceChildren(new Option("Choose a computer", ""));
+      for (const computer of data)
+        pc.add(
+          new Option(
+            computer.computerCode,
+            computer._id,
+            false,
+            scan?.computerId === computer._id,
+          ),
+        );
+      pc.disabled = false;
+      submit.disabled = false;
     } catch (e) {
-      toast(e.message);
+      if (request !== requestNumber) return;
+      unavailable("Computers unavailable", e.message + " ");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "btn btn-light";
+      retry.textContent = "Retry";
+      retry.onclick = lab.onchange;
+      note.append(retry);
     }
   };
-  if (scan) await lab.onchange();
+  lab.onchange();
   p.onchange = () => {
     $("#hint").textContent =
       {
@@ -109,10 +164,18 @@ export async function report(param) {
 }
 export const issueTable = (items) =>
   table(
-    ["Ticket / Issue", "Computer", "Priority", "Status", "Reported"],
+    [
+      "Ticket / Issue",
+      "Computer",
+      "Technician",
+      "Priority",
+      "Status",
+      "Reported",
+    ],
     items.map((i) => [
       `<a href="#issue/${i._id}">${esc(i.ticketId)}</a><div>${esc(i.title)}</div>`,
       esc(i.computerId.computerCode),
+      esc(i.assignedTechnician?.name || "Unassigned"),
       badge(i.priority),
       badge(i.status),
       date(i.createdAt),
@@ -145,17 +208,50 @@ export async function issues(page, q) {
       `<form class="filters" id="filters">${fields}${assign}${btn("Apply")}${link(page, "Clear")}</form>`,
     ) +
     panel(
-      issueTable(data.items) + pager(data),
+      '<div id="results">' + issueTable(data.items) + pager(data) + "</div>",
       state.user.role === "admin"
         ? `<a class="btn btn-light" href="/api/issues/export?${esc(p)}">${icon("download")} Export CSV</a>`
         : "",
     );
   filters(page);
+  watch(["issues?" + p], [data], (fresh) => {
+    $("#results").innerHTML = issueTable(fresh.items) + pager(fresh);
+  });
 }
 export async function detail(id) {
   const path = "issues/" + encodeURIComponent(id);
-  const i = await api(path),
-    u = state.user,
+  const issue = await api(path);
+  const techs =
+    state.user.role === "admin"
+      ? await all("users?role=technician&active=1")
+      : [];
+  showTicket(issue, techs, path, id);
+  watch(
+    [path],
+    [issue],
+    (fresh) => {
+      const drafts = [...document.querySelectorAll("#view textarea")].map(
+        (el) => [el.form.id, el.name, el.value, el === document.activeElement],
+      );
+      showTicket(fresh, techs, path, id);
+      for (const [formId, name, value, focused] of drafts) {
+        const input = document.getElementById(formId)?.elements.namedItem(name);
+        if (input && value) {
+          input.value = value;
+          if (focused) input.focus({ preventScroll: true });
+        }
+      }
+    },
+    state.user.role === "technician"
+      ? () => {
+          $("#view").replaceChildren();
+          go("assigned", "This ticket is no longer assigned to you.");
+        }
+      : undefined,
+  );
+}
+function showTicket(i, techs, path, id) {
+  const u = state.user,
     admin = u.role === "admin",
     staff = u.role !== "student",
     status = i.status;
@@ -170,27 +266,26 @@ export async function detail(id) {
       "In Progress",
     ].includes(status)
   ) {
-    const techs = await all("users?role=technician&active=1");
-    controls += form(
-      select(
-        "technicianId",
-        "Technician",
-        techs,
-        i.assignedTechnician?._id,
-        "name",
-      ),
-      "Assign technician",
-      "assign",
-    );
-  } else if (
-    u.role === "technician" &&
-    !i.assignedTechnician &&
-    state.config.allowClaim
-  )
-    controls += form("", "Accept issue", "assign");
+    controls += techs.length
+      ? form(
+          select(
+            "technicianId",
+            "Technician",
+            techs.map((t) => ({ ...t, label: t.name + " · " + t.employeeId })),
+            i.assignedTechnician?._id ??
+              (techs.length === 1 ? techs[0]._id : undefined),
+            "label",
+            "Choose a technician",
+          ),
+          "Assign technician",
+          "assign",
+        )
+      : "<p>No active technicians available.</p>";
+    controls += link("technicians?ticket=" + i._id, "+ Add technician");
+  }
   if (
-    staff &&
-    (admin || i.assignedTechnician?._id === u._id) &&
+    u.role === "technician" &&
+    i.assignedTechnician?._id === u._id &&
     status !== "Closed"
   ) {
     const next = {
@@ -200,10 +295,17 @@ export async function detail(id) {
     }[status];
     if (next)
       controls += form(
-        select("status", "Next status", next, next[0]) +
+        '<label>Next status<select class="form-select" name="status" required>' +
+          options(next, next[0]) +
+          "</select></label>" +
           area("remarks", "Work notes", "", "") +
           (status === "In Progress"
-            ? area("resolutionNote", "Solution · required to resolve", "", "")
+            ? area(
+                "resolutionNote",
+                "Solution · required to resolve",
+                "",
+                'required minlength="5" maxlength="2000"',
+              )
             : " "),
         "Update status",
         "status",
@@ -214,7 +316,7 @@ export async function detail(id) {
       "remarks",
     );
   }
-  if (status === "Resolved" && (admin || !staff))
+  if (status === "Resolved" && u.role === "student")
     controls += form(
       area("remarks", "What is still wrong?"),
       "Reopen issue",
@@ -228,6 +330,34 @@ export async function detail(id) {
     .join("");
   $("#view").innerHTML =
     `<div class="split"><div>${panel(`<div class="spread">${esc(i.ticketId)} ${badge(status)}</div><h2 class="mt-3">${esc(i.title)}</h2><p>${esc(i.category)} · ${badge(i.priority)}</p><p class="text-break">${esc(i.description)}</p>${i.justification ? `<p>Impact · ${esc(i.justification)}</p>` : ""}${i.hasPhoto ? `<img class="img-fluid rounded" src="/api/${path}/photo" alt="Issue attachment">` : ""}<hr><p>${esc(i.labId.labName)} · ${esc(i.computerId.computerCode)}</p><p>Reported by ${esc(i.reportedBy.name)} · ${esc(i.reportedBy.rollNumber)}</p>Technician · ${esc(i.assignedTechnician?.name || "Unassigned")} ${staff ? link("maintenance?computerId=" + i.computerId._id, "Repair history") : ""}`)}${panel(`<div class="timeline">${history}</div>`, "Activity timeline")}</div><div>${controls ? panel(controls, "Ticket actions") : ""}</div></div>`;
+  const assignment = $("#assign");
+  if (assignment && ["Assigned", "In Progress"].includes(status)) {
+    const picker = assignment.elements.technicianId;
+    const button = assignment.querySelector("button");
+    button.textContent = "Reassign technician";
+    picker.onchange = () => {
+      button.disabled =
+        !picker.value || picker.value === i.assignedTechnician?._id;
+    };
+    picker.onchange();
+  }
+  const statusForm = $("#status");
+  if (statusForm) {
+    const fields = statusForm.elements;
+    fields.status.onchange = () => {
+      const resolving = fields.status.value === "Resolved";
+      if (fields.resolutionNote) {
+        fields.resolutionNote.required = resolving;
+        fields.resolutionNote.disabled = !resolving;
+        fields.resolutionNote.closest("label").hidden = !resolving;
+      }
+      fields.remarks.required = fields.status.value === "Unable to Resolve";
+      statusForm.querySelector("button").textContent = resolving
+        ? "Mark as resolved"
+        : "Update status";
+    };
+    fields.status.onchange();
+  }
   for (const name of ["assign", "status", "remarks", "reopen"])
     bind("#" + name, async (data) => {
       if (!confirm("Save this ticket update?")) return;
@@ -240,9 +370,13 @@ export async function detail(id) {
     });
 }
 export async function maintenance(q) {
-  const data = await api("maintenance?" + new URLSearchParams(q));
+  const path = "maintenance?" + new URLSearchParams(q);
+  const data = await api(path);
   $("#view").innerHTML = panel(
-    `<form id="filters" class="filters">${field("q", "Search repairs", "search", q.q, "")}${select("computerId", "Computer", await all("computers"), q.computerId, "computerCode", "All", false)}${btn("Filter")}${link("maintenance", "Clear")}</form>` +
+    `<form id="filters" class="filters">${field("q", "Search repairs", "search", q.q, "")}${select("computerId", "Computer", await all("computers"), q.computerId, "computerCode", "All", false)}${btn("Filter")}${link("maintenance", "Clear")}</form><div id="repairs"></div>`,
+  );
+  function draw(data) {
+    $("#repairs").innerHTML =
       table(
         ["Computer", "Ticket", "Technician", "Problem", "Solution", "Date"],
         data.items.map((i) => [
@@ -253,24 +387,30 @@ export async function maintenance(q) {
           esc(i.solution),
           date(i.maintenanceDate),
         ]),
-      ) +
-      pager(data),
-  );
+      ) + pager(data);
+  }
+  draw(data);
+  watch([path], [data], draw);
   filters("maintenance");
 }
 export async function notifications(q) {
-  const data = await api("notifications?" + new URLSearchParams(q));
-  $("#view").innerHTML = panel(
-    action("Mark all as read", "read-all") +
-      table(
-        ["Ticket", "Notification", "Received", ""],
-        data.items.map((i) => [
-          link("issue/" + i.issueId, esc(i.title)),
-          esc(i.message),
-          date(i.createdAt),
-          i.isRead ? "Read" : action("Mark read", "read", i._id),
-        ]),
-      ) +
-      pager(data),
-  );
+  const path = "notifications?" + new URLSearchParams(q);
+  const data = await api(path);
+  function draw(data) {
+    $("#view").innerHTML = panel(
+      action("Mark all as read", "read-all") +
+        table(
+          ["Ticket", "Notification", "Received", ""],
+          data.items.map((i) => [
+            link("issue/" + i.issueId, esc(i.title)),
+            esc(i.message),
+            date(i.createdAt),
+            i.isRead ? "Read" : action("Mark read", "read", i._id),
+          ]),
+        ) +
+        pager(data),
+    );
+  }
+  draw(data);
+  watch([path], [data], draw);
 }

@@ -1,6 +1,6 @@
 # LabIssue Tracker
 
-Students report computer faults from a lab desk or phone. Technicians work through a queue and document repairs. Administrators manage the inventory and use ticket data to identify recurring faults.
+Students report computer faults from a lab desk or phone. Administrators assign or reassign tickets and monitor progress. Only the assigned technician can update repair status, add remarks, resolve or close a ticket. Technicians can only view and work on tickets currently assigned to them. Reopening removes the assignment until an administrator assigns the ticket again. Administrators manage the inventory and use ticket data to identify recurring faults.
 
 [Coursework report](docs/report.md) · [Silent browser demonstration](docs/demo.webm) · [Screenshots](docs/screenshots) · [Database results](docs/query-results.json)
 
@@ -48,10 +48,16 @@ For a persistent development fixture only, set NODE_ENV=development, provide a d
 
 The browser scripts default to Microsoft Edge. Set BROWSER_CHANNEL=chrome for an installed Google Chrome. Set RECORD=yes before running the browser script to regenerate docs/demo.webm. Tests require permission to start a local mongod process. The QR workflow starts from the decoded URL. Physical printing and camera scanning require a reachable host.
 
+## Render deployment
+
+Use the included [Render blueprint](render.yaml) for a single free Node service in Singapore. Connect the main branch of this repository and supply MONGODB_URI as a private environment variable with the existing Atlas database name. Render generates an independent JWT_SECRET. The app uses RENDER_EXTERNAL_URL by default on Render. Only set APP_URL to override it with a custom HTTPS domain. Use the service outbound IP ranges in Atlas and retain existing allowlist entries.
+
+No seed, account bootstrap or reset scripts run during deployment. Check /healthz for HTTP 200 and verify the inventory before printing new QR labels. A deployment using an independent JWT signing key requires users to sign in with their existing accounts.
+
 ## Deployment checklist
 
 - Set NODE_ENV=production, APP_URL to the canonical HTTPS origin, PORT to the internal port and HOST to the appropriate bind address. Forward only through a trusted TLS proxy. If using TRUST_PROXY_HOPS, set the exact number of trusted proxy hops and prevent direct access to the upstream. Use a shared limiter store before running several app instances. Current request counters are per process.
 - Set SMTP_URL and MAIL_FROM to enable email reset links. Without SMTP, the recovery page directs users to an administrator. Admins can set replacement passwords via account editing. Reset links expire in 15 minutes. Notifications are in-app only.
-- Set CLOUDINARY_URL for authenticated Cloudinary uploads. With no Cloudinary credentials, mount persistent private storage at uploads/ and back it up. Image access requires the corresponding ticket permission. Photos are limited to 5 MB, 25 megapixels and JPEG, PNG or WebP. The server re-encodes them as JPEG.
+- Set CLOUDINARY_URL for authenticated Cloudinary uploads. By default, new photos are stored in the issue_photos collection of the configured MongoDB database. Legacy file attachments still need their original uploads/ directory. Image access requires the corresponding ticket permission. Photos are limited to 5 MB, 25 megapixels and JPEG, PNG or WebP. The server re-encodes them as JPEG.
 - Keep secrets and uploads outside version control. Use deployment secrets, restrict Atlas access, configure backups, set a retention policy, review student identity verification and test recovery before handling real student information. Student registration currently accepts self-reported roll numbers. Disable registration via Settings for administrator-managed enrollment.
 - Use a single application instance for the current setup. Validate the public URL, TLS, recovery email, photo persistence, network rules and a physical QR scan after deployment. Inspect the Atlas allowlist if a previously working local connection stops after a network change.

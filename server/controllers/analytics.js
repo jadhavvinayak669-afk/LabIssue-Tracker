@@ -1,4 +1,4 @@
-import { Issue, Computer, settings } from "../models/index.js";
+import { Issue, Computer } from "../models/index.js";
 import { scope } from "../services/workflow.js";
 import { dates } from "./issues.js";
 import { ok } from "../middleware/access.js";
@@ -42,7 +42,7 @@ export async function overview(req, res) {
     ];
   }
   const [result] = await Issue.aggregate([
-    { $match: { ...scope(req.user, await settings()), ...dates(req.query) } },
+    { $match: { ...scope(req.user), ...dates(req.query) } },
     { $facet: facets },
   ]);
   const totals = Object.fromEntries(result.status.map((s) => [s._id, s.count]));
